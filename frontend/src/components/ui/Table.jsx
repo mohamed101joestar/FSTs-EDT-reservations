@@ -1,4 +1,10 @@
-export default function Table({ colonnes, donnees, cleLigne = 'id', vide = 'Aucun élément à afficher.' }) {
+export default function Table({
+  colonnes,
+  donnees,
+  cleLigne = 'id',
+  vide = 'Aucun élément à afficher.',
+  onLigneClick,
+}) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -20,7 +26,19 @@ export default function Table({ colonnes, donnees, cleLigne = 'id', vide = 'Aucu
             </tr>
           ) : (
             donnees.map((ligne) => (
-              <tr key={ligne[cleLigne]} className="hover:bg-slate-50">
+              <tr
+                key={ligne[cleLigne]}
+                onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}
+                onKeyDown={
+                  onLigneClick
+                    ? (e) => {
+                        if (e.key === 'Enter') onLigneClick(ligne)
+                      }
+                    : undefined
+                }
+                tabIndex={onLigneClick ? 0 : undefined}
+                className={`hover:bg-slate-50 ${onLigneClick ? 'cursor-pointer' : ''}`}
+              >
                 {colonnes.map((c) => (
                   <td key={c.cle} className="px-4 py-3 text-slate-700">
                     {c.rendu ? c.rendu(ligne) : ligne[c.cle]}

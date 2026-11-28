@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/layout/Layout'
 import Login from './pages/Login'
 import PageEnConstruction from './pages/PageEnConstruction'
+import Salles from './pages/Salles'
 
 export default function App() {
   return (
@@ -23,7 +24,7 @@ export default function App() {
             <Route path="/" element={<PageEnConstruction />} />
             <Route path="/notifications" element={<PageEnConstruction />} />
             <Route path="/edt" element={<PageEnConstruction />} />
-            <Route path="/salles" element={<PageEnConstruction />} />
+            <Route path="/salles" element={<Salles />} />
             <Route path="/reservations" element={<PageEnConstruction />} />
             <Route path="/demandes" element={<PageEnConstruction />} />
 
