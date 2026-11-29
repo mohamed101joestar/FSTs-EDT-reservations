@@ -7,6 +7,7 @@ const { autoriserRoles } = require('../middlewares/roleMiddleware');
 router.use(proteger);
 router.get('/', niveauController.listerNiveaux);
 router.post('/', autoriserRoles('admin'), niveauController.ajouterNiveau);
+router.put('/:id', autoriserRoles('admin'), niveauController.modifierNiveau);
 router.delete('/:id', autoriserRoles('admin'), niveauController.supprimerNiveau);
 
 module.exports = router;

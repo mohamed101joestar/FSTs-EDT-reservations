@@ -37,4 +37,23 @@ const supprimerNiveau = async (req, res) => {
     }
 };
 
-module.exports = { ajouterNiveau, listerNiveaux, supprimerNiveau };
+const modifierNiveau = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { libelle, code_niveau } = req.body;
+        if (!libelle || !code_niveau) return res.status(400).json({ message: "libelle et code_niveau sont obligatoires." });
+
+        const niveauExistant = await niveauModel.getNiveauById(id);
+        if (!niveauExistant) return res.status(404).json({ message: "Niveau non trouvé." });
+
+        const niveauMisAJour = await niveauModel.updateNiveau(id, libelle, code_niveau);
+        await activite.modification('niveau', niveauExistant, niveauMisAJour, req.user.id);
+        res.status(200).json({ message: "Niveau mis à jour", niveau: niveauMisAJour });
+    } catch (error) {
+        if (error.code === '23505') return res.status(400).json({ message: "Ce code niveau existe déjà." });
+        console.error(error);
+        res.status(500).json({ message: "Erreur lors de la modification." });
+    }
+};
+
+module.exports = { ajouterNiveau, listerNiveaux, modifierNiveau, supprimerNiveau };

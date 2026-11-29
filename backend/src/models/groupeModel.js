@@ -25,4 +25,17 @@ const deleteGroupe = async (id) => {
     return result.rows[0];
 };
 
-module.exports = { createGroupe, getAllGroupes, deleteGroupe };
+const getGroupeById = async (id) => {
+    const result = await pool.query('SELECT * FROM groupe WHERE id = $1', [id]);
+    return result.rows[0];
+};
+
+const updateGroupe = async (id, nom_groupe, effectif) => {
+    const result = await pool.query(
+        'UPDATE groupe SET nom_groupe = $1, effectif = $2 WHERE id = $3 RETURNING *',
+        [nom_groupe, effectif, id]
+    );
+    return result.rows[0];
+};
+
+module.exports = { createGroupe, getAllGroupes, getGroupeById, updateGroupe, deleteGroupe };

@@ -6,6 +6,7 @@ const { autoriserRoles } = require('../middlewares/roleMiddleware');
 
 router.use(proteger);
 router.get('/', groupeController.listerGroupes);
+router.put('/:id', autoriserRoles('admin'), groupeController.modifierGroupe);
 router.post('/', autoriserRoles('admin'), groupeController.ajouterGroupe);
 router.delete('/:id', autoriserRoles('admin'), groupeController.supprimerGroupe);
 

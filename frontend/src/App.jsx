@@ -5,6 +5,10 @@ import Layout from './components/layout/Layout'
 import Login from './pages/Login'
 import PageEnConstruction from './pages/PageEnConstruction'
 import Salles from './pages/Salles'
+import Niveaux from './pages/Niveaux'
+import Modules from './pages/Modules'
+import Filieres from './pages/Filieres'
+import Groupes from './pages/Groupes'
 
 export default function App() {
   return (
@@ -39,10 +43,10 @@ export default function App() {
               <Route path="/creneaux" element={<PageEnConstruction />} />
               <Route path="/evenements" element={<PageEnConstruction />} />
               <Route path="/conflits" element={<PageEnConstruction />} />
-              <Route path="/niveaux" element={<PageEnConstruction />} />
-              <Route path="/filieres" element={<PageEnConstruction />} />
-              <Route path="/groupes" element={<PageEnConstruction />} />
-              <Route path="/modules" element={<PageEnConstruction />} />
+              <Route path="/niveaux" element={<Niveaux />} />
+              <Route path="/filieres" element={<Filieres />} />
+              <Route path="/groupes" element={<Groupes />} />
+              <Route path="/modules" element={<Modules />} />
               <Route path="/utilisateurs" element={<PageEnConstruction />} />
               <Route path="/historique" element={<PageEnConstruction />} />
             </Route>
