@@ -16,4 +16,17 @@ const deleteModule = async (id) => {
     return result.rows[0];
 };
 
-module.exports = { createModule, getAllModules, deleteModule };
+const getModuleById = async (id) => {
+    const result = await pool.query('SELECT * FROM module WHERE id = $1', [id]);
+    return result.rows[0];
+};
+
+const updateModule = async (id, nom_module, code_module) => {
+    const result = await pool.query(
+        'UPDATE module SET nom_module = $1, code_module = $2 WHERE id = $3 RETURNING *',
+        [nom_module, code_module, id]
+    );
+    return result.rows[0];
+};
+
+module.exports = { createModule, getAllModules, getModuleById, updateModule, deleteModule };

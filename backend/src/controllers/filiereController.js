@@ -38,4 +38,24 @@ const supprimerFiliere = async (req, res) => {
     }
 };
 
-module.exports = { ajouterFiliere, listerFilieres, supprimerFiliere };
+const modifierFiliere = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { nom_filiere, code_filiere, niveau_id } = req.body;
+        if (!nom_filiere || !code_filiere || !niveau_id) return res.status(400).json({ message: "nom_filiere, code_filiere et niveau_id sont obligatoires." });
+
+        const filiereExistante = await filiereModel.getFiliereById(id);
+        if (!filiereExistante) return res.status(404).json({ message: "Filière non trouvée." });
+
+        const filiereMiseAJour = await filiereModel.updateFiliere(id, nom_filiere, code_filiere, niveau_id);
+        await activite.modification('filiere', filiereExistante, filiereMiseAJour, req.user.id);
+        res.status(200).json({ message: "Filière mise à jour", filiere: filiereMiseAJour });
+    } catch (error) {
+        if (error.code === '23505') return res.status(400).json({ message: "Ce code filière existe déjà." });
+        if (error.code === '23503') return res.status(400).json({ message: "Le niveau_id fourni n'existe pas." });
+        console.error(error);
+        res.status(500).json({ message: "Erreur lors de la modification." });
+    }
+};
+
+module.exports = { ajouterFiliere, listerFilieres, modifierFiliere, supprimerFiliere };

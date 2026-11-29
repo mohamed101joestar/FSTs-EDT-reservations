@@ -25,4 +25,17 @@ const deleteFiliere = async (id) => {
     return result.rows[0];
 };
 
-module.exports = { createFiliere, getAllFilieres, deleteFiliere };
+const getFiliereById = async (id) => {
+    const result = await pool.query('SELECT * FROM filiere WHERE id = $1', [id]);
+    return result.rows[0];
+};
+
+const updateFiliere = async (id, nom_filiere, code_filiere, niveau_id) => {
+    const result = await pool.query(
+        'UPDATE filiere SET nom_filiere = $1, code_filiere = $2, niveau_id = $3 WHERE id = $4 RETURNING *',
+        [nom_filiere, code_filiere, niveau_id, id]
+    );
+    return result.rows[0];
+};
+
+module.exports = { createFiliere, getAllFilieres, getFiliereById, updateFiliere, deleteFiliere };

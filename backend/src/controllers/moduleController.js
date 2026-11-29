@@ -37,4 +37,23 @@ const supprimerModule = async (req, res) => {
     }
 };
 
-module.exports = { ajouterModule, listerModules, supprimerModule };
+const modifierModule = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { nom_module, code_module } = req.body;
+        if (!nom_module || !code_module) return res.status(400).json({ message: "nom_module et code_module sont obligatoires." });
+
+        const moduleExistant = await moduleModel.getModuleById(id);
+        if (!moduleExistant) return res.status(404).json({ message: "Module non trouvé." });
+
+        const moduleMisAJour = await moduleModel.updateModule(id, nom_module, code_module);
+        await activite.modification('module', moduleExistant, moduleMisAJour, req.user.id);
+        res.status(200).json({ message: "Module mis à jour", module: moduleMisAJour });
+    } catch (error) {
+        if (error.code === '23505') return res.status(400).json({ message: "Ce code module existe déjà." });
+        console.error(error);
+        res.status(500).json({ message: "Erreur lors de la modification." });
+    }
+};
+
+module.exports = { ajouterModule, listerModules, modifierModule, supprimerModule };
