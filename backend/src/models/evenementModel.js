@@ -16,4 +16,17 @@ const deleteEvenement = async (id) => {
     return result.rows[0];
 };
 
-module.exports = { createEvenement, getAllEvenements, deleteEvenement };
+const getEvenementById = async (id) => {
+    const result = await pool.query('SELECT * FROM evenement WHERE id = $1', [id]);
+    return result.rows[0];
+};
+
+const updateEvenement = async (id, libelle) => {
+    const result = await pool.query(
+        'UPDATE evenement SET libelle = $1 WHERE id = $2 RETURNING *',
+        [libelle, id]
+    );
+    return result.rows[0];
+};
+
+module.exports = { createEvenement, getAllEvenements, getEvenementById, updateEvenement, deleteEvenement };

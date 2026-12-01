@@ -39,7 +39,7 @@ export default function ReferentielPage({ config }) {
   // Listes déroulantes des filtres (ex. filtrer les filières par niveau)
   useEffect(() => {
     let annule = false
-    ;(config.filtres ?? []).forEach((f) => {
+    ;(config.filtres ?? []).filter((f) => f.source).forEach((f) => {
       api
         .get(f.source.url)
         .then(({ data }) => {
@@ -61,15 +61,14 @@ export default function ReferentielPage({ config }) {
 
   const terme = normaliser(recherche.trim())
   const filtres_actifs = config.filtres ?? []
-  const filtres_liste = useMemo(
-    () =>
-      elements.filter(
-        (el) =>
-          (!terme || config.recherche.some((champ) => normaliser(el[champ]).includes(terme))) &&
-          filtres_actifs.every((f) => !filtres[f.nom] || String(el[f.champ]) === filtres[f.nom])
-      ),
-    [elements, terme, filtres, config, filtres_actifs]
-  )
+  const filtres_liste = useMemo(() => {
+    const liste = elements.filter(
+      (el) =>
+        (!terme || config.recherche.some((champ) => normaliser(el[champ]).includes(terme))) &&
+        filtres_actifs.every((f) => !filtres[f.nom] || String(el[f.champ]) === filtres[f.nom])
+    )
+    return config.tri ? [...liste].sort(config.tri) : liste
+  }, [elements, terme, filtres, config, filtres_actifs])
 
   const apresEnregistrement = (texte) => {
     setSelection(null)
@@ -126,11 +125,17 @@ export default function ReferentielPage({ config }) {
             onChange={(e) => setFiltres({ ...filtres, [f.nom]: e.target.value })}
           >
             <option value="">{f.placeholder}</option>
-            {(optionsFiltres[f.nom] ?? []).map((o) => (
-              <option key={o[f.source.valeur]} value={o[f.source.valeur]}>
-                {libelleOption(f.source, o)}
-              </option>
-            ))}
+            {f.options
+              ? f.options.map((o) => (
+                  <option key={o.valeur} value={o.valeur}>
+                    {o.libelle}
+                  </option>
+                ))
+              : (optionsFiltres[f.nom] ?? []).map((o) => (
+                  <option key={o[f.source.valeur]} value={o[f.source.valeur]}>
+                    {libelleOption(f.source, o)}
+                  </option>
+                ))}
           </Select>
         ))}
 

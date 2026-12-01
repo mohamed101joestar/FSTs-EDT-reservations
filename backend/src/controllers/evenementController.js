@@ -37,4 +37,23 @@ const supprimerEvenement = async (req, res) => {
     }
 };
 
-module.exports = { ajouterEvenement, listerEvenements, supprimerEvenement };
+const modifierEvenement = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { libelle } = req.body;
+        if (!libelle) return res.status(400).json({ message: "Le libellé est obligatoire." });
+
+        const evenementExistant = await evenementModel.getEvenementById(id);
+        if (!evenementExistant) return res.status(404).json({ message: "Événement non trouvé." });
+
+        const evenementMisAJour = await evenementModel.updateEvenement(id, libelle);
+        await activite.modification('evenement', evenementExistant, evenementMisAJour, req.user.id);
+        res.status(200).json({ message: "Événement mis à jour", evenement: evenementMisAJour });
+    } catch (error) {
+        if (error.code === '23505') return res.status(400).json({ message: "Cet événement existe déjà." });
+        console.error(error);
+        res.status(500).json({ message: "Erreur lors de la modification." });
+    }
+};
+
+module.exports = { ajouterEvenement, listerEvenements, modifierEvenement, supprimerEvenement };

@@ -1,5 +1,6 @@
 const activite = require('../services/activiteService');
 const creneauModel = require('../models/creneauModel');
+const { estDateValide, getJourFromDate } = require('../utils/timeUtils');
 
 const ajouterCreneau = async (req, res) => {
     try {
@@ -7,6 +8,16 @@ const ajouterCreneau = async (req, res) => {
         
         if (!jour || !heure_debut || !heure_fin) {
             return res.status(400).json({ message: "jour, heure_debut et heure_fin sont obligatoires." });
+        }
+
+        if (date_creneau) {
+            if (!estDateValide(date_creneau)) {
+                return res.status(400).json({ message: "date_creneau doit être une date valide au format AAAA-MM-JJ." });
+            }
+            const jourReel = getJourFromDate(date_creneau);
+            if (jourReel !== jour) {
+                return res.status(400).json({ message: `Le jour ne correspond pas à la date : le ${date_creneau} est un ${jourReel}.` });
+            }
         }
 
         const nouveauCreneau = await creneauModel.createCreneau(date_creneau, jour, heure_debut, heure_fin);
