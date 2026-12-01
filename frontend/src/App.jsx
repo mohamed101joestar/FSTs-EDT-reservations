@@ -9,6 +9,8 @@ import Niveaux from './pages/Niveaux'
 import Modules from './pages/Modules'
 import Filieres from './pages/Filieres'
 import Groupes from './pages/Groupes'
+import Creneaux from './pages/Creneaux'
+import Evenements from './pages/Evenements'
 
 export default function App() {
   return (
@@ -40,8 +42,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="/creneaux" element={<PageEnConstruction />} />
-              <Route path="/evenements" element={<PageEnConstruction />} />
+              <Route path="/creneaux" element={<Creneaux />} />
+              <Route path="/evenements" element={<Evenements />} />
               <Route path="/conflits" element={<PageEnConstruction />} />
               <Route path="/niveaux" element={<Niveaux />} />
               <Route path="/filieres" element={<Filieres />} />
