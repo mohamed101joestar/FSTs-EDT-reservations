@@ -70,9 +70,15 @@ const pagesHorsMenu = {
 // Sert à afficher le fil d'Ariane et le titre dans l'en-tête
 export function trouverPage(chemin) {
   if (pagesHorsMenu[chemin]) return pagesHorsMenu[chemin]
-  for (const s of menu) {
-    for (const item of s.items) {
-      if (item.chemin === chemin) return { section: s.section, label: item.label }
+  // Correspondance exacte d'abord, puis pages de détail (ex. /edt/12 -> /edt)
+  for (const exact of [true, false]) {
+    for (const s of menu) {
+      for (const item of s.items) {
+        const trouve = exact
+          ? item.chemin === chemin
+          : item.chemin !== '/' && chemin.startsWith(`${item.chemin}/`)
+        if (trouve) return { section: s.section, label: item.label }
+      }
     }
   }
   return { section: null, label: '' }

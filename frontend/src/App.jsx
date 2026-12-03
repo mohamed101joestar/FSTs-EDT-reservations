@@ -11,6 +11,8 @@ import Filieres from './pages/Filieres'
 import Groupes from './pages/Groupes'
 import Creneaux from './pages/Creneaux'
 import Evenements from './pages/Evenements'
+import EdtListe from './pages/EdtListe'
+import EdtPage from './pages/EdtPage'
 
 export default function App() {
   return (
@@ -29,7 +31,8 @@ export default function App() {
             {/* Pages communes aux deux rôles */}
             <Route path="/" element={<PageEnConstruction />} />
             <Route path="/notifications" element={<PageEnConstruction />} />
-            <Route path="/edt" element={<PageEnConstruction />} />
+            <Route path="/edt" element={<EdtListe />} />
+            <Route path="/edt/:id" element={<EdtPage />} />
             <Route path="/salles" element={<Salles />} />
             <Route path="/reservations" element={<PageEnConstruction />} />
             <Route path="/demandes" element={<PageEnConstruction />} />

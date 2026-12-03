@@ -10,6 +10,7 @@ router.use(proteger);
 // Routes EDT
 router.get('/', edtController.listerEdts);
 router.post('/', autoriserRoles('admin'), edtController.ajouterEdt);
+router.put('/:id', autoriserRoles('admin'), edtController.modifierEdt);
 router.delete('/:id', autoriserRoles('admin'), edtController.supprimerEdt);
 
 // Routes Séances
