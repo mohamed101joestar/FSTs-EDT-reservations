@@ -39,5 +39,15 @@ const deleteEdt = async (id) => {
     return result.rows[0];
 };
 
+const updateEdt = async (id, titre, annee_universitaire, semestre, date_debut, date_fin) => {
+    const result = await pool.query(
+        `UPDATE edt
+         SET titre = $1, annee_universitaire = $2, semestre = $3, date_debut = $4, date_fin = $5
+         WHERE id = $6 RETURNING *`,
+        [titre, annee_universitaire, semestre, date_debut, date_fin, id]
+    );
+    return result.rows[0];
+};
+
 module.exports = {
-    getResumeEdt, createEdt, getAllEdts, getEdtById, deleteEdt };
+    getResumeEdt, createEdt, getAllEdts, getEdtById, updateEdt, deleteEdt };
