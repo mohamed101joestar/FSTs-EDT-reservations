@@ -1,9 +1,11 @@
+// colonnes : [{ cle: 'nom', titre: 'Nom', rendu: (ligne) => <b>{ligne.nom}</b> }]
 export default function Table({
   colonnes,
   donnees,
   cleLigne = 'id',
   vide = 'Aucun élément à afficher.',
   onLigneClick,
+  classeLigne,
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -37,7 +39,9 @@ export default function Table({
                     : undefined
                 }
                 tabIndex={onLigneClick ? 0 : undefined}
-                className={`hover:bg-slate-50 ${onLigneClick ? 'cursor-pointer' : ''}`}
+                className={`hover:bg-slate-50 ${onLigneClick ? 'cursor-pointer' : ''} ${
+                  classeLigne ? classeLigne(ligne) : ''
+                }`}
               >
                 {colonnes.map((c) => (
                   <td key={c.cle} className="px-4 py-3 text-slate-700">

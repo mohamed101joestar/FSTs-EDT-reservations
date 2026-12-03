@@ -13,6 +13,7 @@ import Creneaux from './pages/Creneaux'
 import Evenements from './pages/Evenements'
 import EdtListe from './pages/EdtListe'
 import EdtPage from './pages/EdtPage'
+import Utilisateurs from './pages/Utilisateurs'
 
 export default function App() {
   return (
@@ -52,7 +53,7 @@ export default function App() {
               <Route path="/filieres" element={<Filieres />} />
               <Route path="/groupes" element={<Groupes />} />
               <Route path="/modules" element={<Modules />} />
-              <Route path="/utilisateurs" element={<PageEnConstruction />} />
+              <Route path="/utilisateurs" element={<Utilisateurs />} />
               <Route path="/historique" element={<PageEnConstruction />} />
             </Route>
           </Route>
