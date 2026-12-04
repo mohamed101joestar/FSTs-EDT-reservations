@@ -69,12 +69,21 @@ const annulerReservation = async (id) => {
     return res.rows[0];
 };
 
-module.exports = { 
-    createReservation, 
-    getAllReservations, 
-    getReservationById, 
+const createReservationConfirmee = async (enseignant_id, salle_id, creneau_id, groupe_id, evenement_id, admin_id, executor = pool) => {
+    const res = await executor.query(`
+        INSERT INTO reservation (enseignant_id, salle_id, creneau_id, groupe_id, evenement_id, statut, admin_id, date_traitement)
+        VALUES ($1, $2, $3, $4, $5, 'confirmee', $6, NOW()) RETURNING *
+    `, [enseignant_id, salle_id, creneau_id, groupe_id, evenement_id, admin_id]);
+    return res.rows[0];
+};
+
+module.exports = {
+    getAllReservations,
+    getReservationById,
     updateStatutReservation,
     reaffecterEtConfirmer,
     getCreneau,
-    annulerReservation
+    annulerReservation,
+    createReservation,
+    createReservationConfirmee,
 };

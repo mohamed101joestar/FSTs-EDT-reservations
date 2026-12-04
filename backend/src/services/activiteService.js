@@ -250,6 +250,16 @@ const reservationReaffectee = (avant, admin_id, refusees = [], executor = pool) 
     await refusAutomatiques(refusees, admin_id, executor);
 });
 
+const reservationCreeeParAdmin = (reservationId, admin_id, refusees = [], executor = pool) => executer(executor, async () => {
+    const r = await lireReservation(reservationId, executor);
+    await journaliser({
+        action: 'reservation.creee_par_admin', entite: 'reservation', id_entite: r.id,
+        nouvelle: instantaneReservation(r), utilisateur_id: admin_id,
+    }, executor);
+    await notifier(r.enseignant_id, `L'administration a réservé pour vous : ${r.texte}.`, executor);
+    await refusAutomatiques(refusees, admin_id, executor);
+});
+
 // avant : la réservation telle qu'elle était avant l'annulation (ligne SQL)
 const reservationAnnulee = (avant, utilisateur_id, executor = pool) => executer(executor, async () => {
     const r = await lireReservation(avant.id, executor);
@@ -257,7 +267,10 @@ const reservationAnnulee = (avant, utilisateur_id, executor = pool) => executer(
         action: 'reservation.annulee', entite: 'reservation', id_entite: r.id,
         ancienne: { statut: avant.statut }, nouvelle: { statut: 'annulee' }, utilisateur_id,
     }, executor);
-    if (avant.statut === 'confirmee') {
+    if (utilisateur_id !== r.enseignant_id) {
+        // Annulée par l'administration : on prévient l'enseignant
+        await notifier(r.enseignant_id, `L'administration a annulé votre réservation (${r.texte}).`, executor);
+    } else if (avant.statut === 'confirmee') {
         await notifierAdmins(`${r.enseignant} a annulé sa réservation confirmée (${r.texte}).`, executor, utilisateur_id);
     }
 });
@@ -398,5 +411,5 @@ module.exports = {
     reservationDemandee, reservationRejetee, reservationConfirmee, reservationReaffectee, reservationAnnulee,
     demandeCreee, demandeRefusee, demandeAcceptee,
     seanceCreee, seanceModifiee, seanceSupprimee, edtSupprime,
-    salleModifiee,
+    salleModifiee,reservationCreeeParAdmin,
 };

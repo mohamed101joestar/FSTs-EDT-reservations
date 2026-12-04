@@ -14,6 +14,7 @@ import Evenements from './pages/Evenements'
 import EdtListe from './pages/EdtListe'
 import EdtPage from './pages/EdtPage'
 import Utilisateurs from './pages/Utilisateurs'
+import Reservations from './pages/Reservations'
 
 export default function App() {
   return (
@@ -35,7 +36,7 @@ export default function App() {
             <Route path="/edt" element={<EdtListe />} />
             <Route path="/edt/:id" element={<EdtPage />} />
             <Route path="/salles" element={<Salles />} />
-            <Route path="/reservations" element={<PageEnConstruction />} />
+            <Route path="/reservations" element={<Reservations />} />
             <Route path="/demandes" element={<PageEnConstruction />} />
 
             {/* Pages réservées à l'admin */}
