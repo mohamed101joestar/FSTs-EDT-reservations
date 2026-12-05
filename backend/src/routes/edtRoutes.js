@@ -9,6 +9,7 @@ router.use(proteger);
 
 // Routes EDT
 router.get('/', edtController.listerEdts);
+router.get('/:id/changements', edtController.listerChangementsEdt);
 router.post('/', autoriserRoles('admin'), edtController.ajouterEdt);
 router.put('/:id', autoriserRoles('admin'), edtController.modifierEdt);
 router.delete('/:id', autoriserRoles('admin'), edtController.supprimerEdt);

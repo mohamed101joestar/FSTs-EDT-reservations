@@ -7,7 +7,9 @@ const { autoriserRoles } = require('../middlewares/roleMiddleware');
 router.use(proteger);
 
 // Seul l'enseignant propriétaire d'une séance peut demander un changement (le service vérifie la propriété)
-router.post('/', autoriserRoles('enseignant'), demandeController.demanderChangement);
+router.post('/', autoriserRoles('enseignant', 'admin'), demandeController.demanderChangement);
+
+router.get('/seances', demandeController.listerSeancesModifiables);
 
 // Tout utilisateur connecté : l'enseignant voit les siennes, l'admin voit tout (?statut=en_attente pour filtrer)
 router.get('/', demandeController.listerDemandes);

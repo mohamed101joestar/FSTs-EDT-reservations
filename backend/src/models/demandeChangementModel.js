@@ -130,8 +130,33 @@ const getCreneau = async (id) => {
     return res.rows[0];
 };
 
+const supprimerDemande = async (id) => {
+    await pool.query('DELETE FROM demande_changement WHERE id = $1', [id]);
+};
+
+// Séances d'un enseignant sur lesquelles un changement a encore un sens (EDT pas terminé, date à venir)
+const getSeancesModifiables = async (enseignant_id, aujourdHui) => {
+    const res = await pool.query(`
+        SELECT s.id, s.edt_id, e.titre AS edt_titre, e.date_debut AS edt_debut, e.date_fin AS edt_fin,
+               m.nom_module, sa.id AS salle_id, sa.nom_salle, ev.libelle AS evenement,
+               c.id AS creneau_id, c.jour, c.heure_debut, c.heure_fin, c.date_creneau,
+               ARRAY(SELECT g.nom_groupe FROM seance_groupe sg JOIN groupe g ON g.id = sg.groupe_id
+                     WHERE sg.seance_id = s.id ORDER BY g.nom_groupe) AS groupes
+        FROM seance s
+        JOIN edt e ON e.id = s.edt_id
+        JOIN module m ON m.id = s.module_id
+        JOIN salle sa ON sa.id = s.salle_id
+        JOIN creneau c ON c.id = s.creneau_id
+        JOIN evenement ev ON ev.id = s.evenement_id
+        WHERE s.enseignant_id = $1 AND e.date_fin >= $2
+          AND (c.date_creneau IS NULL OR c.date_creneau >= $2)
+        ORDER BY e.date_debut, m.nom_module
+    `, [enseignant_id, aujourdHui]);
+    return res.rows;
+};
+
 module.exports = {
     createDemande, getDemandeById, getAllDemandes, getSeanceDetails,
     existeDemandePonctuelleActive, existeDemandeDefinitiveEnAttente, aDesChangementsPonctuelsAVenir,
-    refuserDemande, accepterDemandePonctuelle, accepterDemandeDefinitive, getCreneau,
+    refuserDemande, accepterDemandePonctuelle, accepterDemandeDefinitive, getCreneau,supprimerDemande, getSeancesModifiables
 };

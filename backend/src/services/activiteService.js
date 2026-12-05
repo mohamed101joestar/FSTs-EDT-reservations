@@ -323,6 +323,26 @@ const demandeAcceptee = (avantDemande, avantSeance, admin_id, refusees = [], rea
     await refusAutomatiques(refusees, admin_id, executor);
 });
 
+const demandeCreeeParAdmin = (demande, seance, admin_id, refusees = [], executor = pool) => executer(executor, async () => {
+    const d = await lireDemande(demande.id, executor);
+    await journaliser({
+        action: 'demande_changement.creee_par_admin', entite: 'demande_changement', id_entite: d.id,
+        nouvelle: instantaneDemande(d), utilisateur_id: admin_id,
+    }, executor);
+    // un déplacement définitif modifie la séance : on garde la trace de ce changement
+    if (d.type_demande === 'deplacement_definitif') {
+        const apres = await lireSeance(d.seance_id, executor);
+        await journaliser({
+            action: 'seance.modifiee', entite: 'seance', id_entite: d.seance_id,
+            ancienne: { creneau_id: seance.creneau_id, salle_id: seance.salle_id },
+            nouvelle: { creneau_id: apres.creneau_id, salle_id: apres.salle_id },
+            utilisateur_id: admin_id,
+        }, executor);
+    }
+    await notifier(d.enseignant_id, `L'administration a enregistré un changement pour vous : ${d.texte}.`, executor);
+    await refusAutomatiques(refusees, admin_id, executor);
+});
+
 // ---------------------------------------------------------------- Séances et EDT
 
 const seanceCreee = (seanceId, utilisateur_id, executor = pool) => executer(executor, async () => {
@@ -411,5 +431,5 @@ module.exports = {
     reservationDemandee, reservationRejetee, reservationConfirmee, reservationReaffectee, reservationAnnulee,
     demandeCreee, demandeRefusee, demandeAcceptee,
     seanceCreee, seanceModifiee, seanceSupprimee, edtSupprime,
-    salleModifiee,reservationCreeeParAdmin,
+    salleModifiee,reservationCreeeParAdmin, demandeCreeeParAdmin,
 };
