@@ -34,6 +34,8 @@ const VUES = [
 // Une séance s'affiche dans la grille si son horaire correspond exactement à une plage standard
 const estStandard = (s) => HORAIRES.some((h) => h.cle === cleHoraire(s.heure_debut, s.heure_fin))
 
+const jour10 = (d) => String(d).slice(0, 10)
+
 // Couleur d'un carreau : l'enseignant voit les siens en jaune et les autres atténués
 function styleSeance(estEnseignant, mienne) {
   if (!estEnseignant) return 'border-brand-600 bg-brand-100 text-brand-800'
@@ -59,6 +61,9 @@ function Tuile({ seance, style, onClick }) {
         {seance.nom_salle} · {seance.evenement}
       </p>
       <p className="text-xs opacity-80">{seance.groupes.join(', ')}</p>
+      {seance.deplacee && (
+        <span className="mt-1 inline-block rounded bg-white/70 px-1.5 text-[11px] font-semibold">Déplacée</span>
+      )}
     </Balise>
   )
 }
@@ -114,7 +119,7 @@ function Grille({ jours, horaires, edt, tuilesDe, styleDe, onCase, onTuile }) {
                   >
                     {tuilesDe(j, h).map((s) => (
                       <Tuile
-                        key={s.id}
+                        key={s.cle ?? s.id}
                         seance={s}
                         style={styleDe(s)}
                         onClick={
@@ -144,7 +149,7 @@ function Grille({ jours, horaires, edt, tuilesDe, styleDe, onCase, onTuile }) {
 }
 
 // Vue Mois : une case par jour, séances en lignes compactes
-function VueMois({ jours, avecDimanche, moisRef, edt, seancesDuJour, styleDe, onJour }) {
+function VueMois({ jours, avecDimanche, moisRef, edt, occurrencesDuJour, styleDe, onJour }) {
   const today = aujourdhui()
   const entetes = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].slice(0, avecDimanche ? 7 : 6)
 
@@ -164,7 +169,7 @@ function VueMois({ jours, avecDimanche, moisRef, edt, seancesDuJour, styleDe, on
           const dansPeriode = j >= edt.date_debut && j <= edt.date_fin
           const horsMois = j.slice(0, 7) !== moisRef.slice(0, 7)
           const seances = dansPeriode
-            ? [...seancesDuJour(j)].sort((a, b) => a.heure_debut.localeCompare(b.heure_debut))
+            ? [...occurrencesDuJour(j)].sort((a, b) => a.heure_debut.localeCompare(b.heure_debut))
             : []
           const jourNum = Number(j.slice(8))
           const etiquette = jourNum === 1 ? jourCourt(j) : jourNum
@@ -190,10 +195,11 @@ function VueMois({ jours, avecDimanche, moisRef, edt, seancesDuJour, styleDe, on
               </span>
               {seances.slice(0, 3).map((s) => (
                 <span
-                  key={s.id}
+                  key={s.cle ?? s.id}
                   className={`truncate rounded border-l-2 px-1.5 py-0.5 text-[11px] ${styleDe(s)}`}
                 >
                   {heure(s.heure_debut)} {s.nom_module}
+                  {s.deplacee ? ' · déplacée' : ''}
                 </span>
               ))}
               {seances.length > 3 && (
@@ -214,6 +220,7 @@ export default function EdtCalendrier({ edt }) {
 
   const [seances, setSeances] = useState([])
   const [creneaux, setCreneaux] = useState([])
+  const [changements, setChangements] = useState([])
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
 
@@ -230,9 +237,15 @@ export default function EdtCalendrier({ edt }) {
 
   const charger = useCallback(async () => {
     try {
-      const [rs, rc] = await Promise.all([api.get(`/edts/${edt.id}/seances`), api.get('/creneaux')])
+      const [rs, rc, rch] = await Promise.all([
+        api.get(`/edts/${edt.id}/seances`),
+        api.get('/creneaux'),
+        // Annulations et déplacements d'une seule date acceptés
+        api.get(`/edts/${edt.id}/changements`).catch(() => ({ data: [] })),
+      ])
       setSeances(rs.data)
       setCreneaux(rc.data)
+      setChangements(rch.data)
       setErreur('')
     } catch (err) {
       setErreur(err.response?.data?.message || 'Impossible de charger les séances.')
@@ -257,9 +270,7 @@ export default function EdtCalendrier({ edt }) {
     const parId = new Map(creneaux.map((c) => [c.id, c]))
     return seances.map((s) => ({
       ...s,
-      date_creneau: parId.get(s.creneau_id)?.date_creneau
-        ? String(parId.get(s.creneau_id).date_creneau).slice(0, 10)
-        : null,
+      date_creneau: parId.get(s.creneau_id)?.date_creneau ? jour10(parId.get(s.creneau_id).date_creneau) : null,
     }))
   }, [seances, creneaux])
 
@@ -293,21 +304,75 @@ export default function EdtCalendrier({ edt }) {
     [affichables, groupe, enseignant, mesSeances, user.id]
   )
 
-  const seancesDuJour = useCallback((iso) => visibles.filter((s) => seanceALieu(s, iso, edt)), [visibles, edt])
-  const tuilesDe = (iso, h) => seancesDuJour(iso).filter((s) => cleHoraire(s.heure_debut, s.heure_fin) === h.cle)
+  // ---- Changements ponctuels acceptés ----
+  const changementParOccurrence = useMemo(
+    () => new Map(changements.map((c) => [`${c.seance_id}|${jour10(c.date_occurrence)}`, c])),
+    [changements]
+  )
+  // Déplacements qui arrivent à une date donnée
+  const arrivees = useMemo(() => {
+    const parDate = new Map()
+    for (const c of changements) {
+      if (c.type_demande === 'deplacement_ponctuel' && c.nouveau_creneau_id && c.nouvelle_date) {
+        const d = jour10(c.nouvelle_date)
+        parDate.set(d, [...(parDate.get(d) ?? []), c])
+      }
+    }
+    return parDate
+  }, [changements])
+
+  // Les séances qui ont réellement lieu un jour donné, changements ponctuels appliqués
+  const occurrencesDuJour = useCallback(
+    (iso, liste = visibles) => {
+      const resultat = []
+      for (const s of liste) {
+        if (!seanceALieu(s, iso, edt)) continue
+        const c = changementParOccurrence.get(`${s.id}|${iso}`)
+        if (!c) {
+          resultat.push(s)
+          continue
+        }
+        if (c.type_demande === 'annulation_ponctuelle') continue // annulée : masquée
+        if (!c.nouveau_creneau_id) {
+          // même créneau, autre salle
+          resultat.push({ ...s, nom_salle: c.nouvelle_salle ?? s.nom_salle, deplacee: true, cle: `${s.id}-${iso}-salle` })
+        }
+        // sinon la séance a quitté cette date : elle réapparaît à sa nouvelle date
+      }
+      const parId = new Map(liste.map((s) => [s.id, s]))
+      for (const c of arrivees.get(iso) ?? []) {
+        const s = parId.get(c.seance_id)
+        if (!s) continue
+        resultat.push({
+          ...s,
+          jour: c.nouveau_jour,
+          heure_debut: c.nouveau_debut,
+          heure_fin: c.nouvelle_fin,
+          date_creneau: jour10(c.nouvelle_date),
+          nom_salle: c.nouvelle_salle ?? s.nom_salle,
+          deplacee: true,
+          cle: `${s.id}-${iso}-dep`,
+        })
+      }
+      return resultat
+    },
+    [visibles, edt, changementParOccurrence, arrivees]
+  )
+
+  const tuilesDe = (iso, h) => occurrencesDuJour(iso).filter((s) => cleHoraire(s.heure_debut, s.heure_fin) === h.cle)
   const styleDe = (s) => styleSeance(estEnseignant, s.enseignant_id === user.id)
 
   // Le dimanche n'apparaît que s'il y a une séance ce jour-là (indépendamment des filtres)
   const lundi = lundiDe(dateRef)
-  const semaineAvecDimanche = affichables.some((s) => seanceALieu(s, ajouterJours(lundi, 6), edt))
+  const semaineAvecDimanche = occurrencesDuJour(ajouterJours(lundi, 6), affichables).length > 0
   const joursSemaine = Array.from({ length: semaineAvecDimanche ? 7 : 6 }, (_, i) => ajouterJours(lundi, i))
 
   const moisAvecDimanche = useMemo(
     () =>
       joursDuMois(dateRef, true).some(
-        (j) => jourDeLaSemaine(j) === 'dimanche' && affichables.some((s) => seanceALieu(s, j, edt))
+        (j) => jourDeLaSemaine(j) === 'dimanche' && occurrencesDuJour(j, affichables).length > 0
       ),
-    [dateRef, affichables, edt]
+    [dateRef, affichables, occurrencesDuJour]
   )
 
   // ---- Navigation ----
@@ -516,7 +581,7 @@ export default function EdtCalendrier({ edt }) {
           avecDimanche={moisAvecDimanche}
           moisRef={dateRef}
           edt={edt}
-          seancesDuJour={seancesDuJour}
+          occurrencesDuJour={occurrencesDuJour}
           styleDe={styleDe}
           onJour={(j) => {
             setDateRef(j)
@@ -535,7 +600,8 @@ export default function EdtCalendrier({ edt }) {
         />
       )}
 
-      {formulaire && estAdmin && (
+      {/* Une occurrence déplacée ne se modifie pas ici : c'est la séance entière qui se modifie, pas cette date */}
+      {formulaire && estAdmin && !formulaire.seance?.deplacee && (
         <SeanceFormModal
           edt={edt}
           seance={formulaire.seance}
@@ -544,7 +610,7 @@ export default function EdtCalendrier({ edt }) {
           onTermine={apresEnregistrement}
         />
       )}
-      {formulaire?.seance && !estAdmin && (
+      {formulaire?.seance && (!estAdmin || formulaire.seance.deplacee) && (
         <SeanceDetailsModal seance={formulaire.seance} onFermer={() => setFormulaire(null)} />
       )}
     </div>

@@ -49,4 +49,36 @@ const supprimerSiInutilise = async (creneau_id) => {
     }
 };
 
-module.exports = { trouverOuCreerCreneauDate, supprimerSiInutilise };
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+// Créneau hebdomadaire (sans date) : retrouvé, ou créé s'il n'existe pas (déplacement définitif)
+const trouverOuCreerCreneauHebdo = async (jour, heure_debut, heure_fin) => {
+    if (!JOURS.includes(jour)) return erreur(400, "jour doit être un jour de la semaine (lundi à dimanche).");
+    if (!HEURE.test(heure_debut) || !HEURE.test(heure_fin)) return erreur(400, "heure_debut et heure_fin doivent être au format HH:MM.");
+    if (heure_fin <= heure_debut) return erreur(400, "L'heure de fin doit être après l'heure de début.");
+
+    const chercher = async () => {
+        const res = await pool.query(
+            `SELECT * FROM creneau
+             WHERE date_creneau IS NULL AND jour = $1 AND heure_debut = $2::time AND heure_fin = $3::time`,
+            [jour, heure_debut, heure_fin]
+        );
+        return res.rows[0] || null;
+    };
+
+    const existant = await chercher();
+    if (existant) return { creneau: existant, cree: false };
+
+    try {
+        const creneau = await creneauModel.createCreneau(null, jour, heure_debut, heure_fin);
+        return { creneau, cree: true };
+    } catch (error) {
+        if (error.code === '23505') {
+            const cree = await chercher();
+            if (cree) return { creneau: cree, cree: false };
+        }
+        throw error;
+    }
+};
+
+module.exports = { trouverOuCreerCreneauDate, trouverOuCreerCreneauHebdo, supprimerSiInutilise };

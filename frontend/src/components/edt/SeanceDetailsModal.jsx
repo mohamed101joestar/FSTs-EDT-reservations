@@ -32,13 +32,21 @@ export default function SeanceDetailsModal({ seance, onFermer }) {
         <Ligne label="Horaire">
           {heure(seance.heure_debut)} – {heure(seance.heure_fin)}
         </Ligne>
-        <Ligne label="Fréquence">
-          {seance.date_creneau
-            ? `Une seule fois, le ${formaterDate(seance.date_creneau)} (${nomJour(seance.date_creneau).toLowerCase()})`
-            : `Chaque semaine, le ${seance.jour}`}
-        </Ligne>
+        
+        {!seance.deplacee && (
+          <Ligne label="Fréquence">
+            {seance.date_creneau
+              ? `Une seule fois, le ${formaterDate(seance.date_creneau)} (${nomJour(seance.date_creneau).toLowerCase()})`
+              : `Chaque semaine, le ${seance.jour}`}
+          </Ligne>
+        )}
         <Ligne label="Groupes">{seance.groupes.join(', ')}</Ligne>
       </dl>
+      {seance.deplacee && (
+        <p className="mt-3 rounded-lg bg-accent-100 p-3 text-sm text-amber-900">
+          Cette séance a été déplacée pour cette date (changement accepté). Le reste de la série n'est pas modifié.
+        </p>
+      )}
     </Modal>
   )
 }

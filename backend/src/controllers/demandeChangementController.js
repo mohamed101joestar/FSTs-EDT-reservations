@@ -2,6 +2,9 @@ const demandeModel = require('../models/demandeChangementModel');
 const demandeService = require('../services/demandeChangementService');
 const conflitService = require('../services/conflitService');
 const activite = require('../services/activiteService');
+const creneauService = require('../services/creneauService');
+const userModel = require('../models/usermodel');
+const { aujourdHui } = require('../utils/timeUtils');
 
 const STATUTS = ['en_attente', 'acceptee', 'refusee'];
 const estIdValide = (v) => Number.isInteger(Number(v)) && Number(v) > 0;
@@ -15,18 +18,94 @@ const reponseErreurSql = (error, res) => {
     return res.status(500).json({ message: "Erreur interne." });
 };
 
+const resoudreNouveauCreneau = async (corps) => {
+    const nc = corps.nouveau_creneau;
+    if (!nc || typeof nc !== 'object' || !estAbsent(corps.nouveau_creneau_id)) return { corps };
+
+    let r = null;
+    if (corps.type_demande === 'deplacement_ponctuel') {
+        r = await creneauService.trouverOuCreerCreneauDate(nc.date_creneau, nc.heure_debut, nc.heure_fin);
+    } else if (corps.type_demande === 'deplacement_definitif') {
+        r = await creneauService.trouverOuCreerCreneauHebdo(nc.jour, nc.heure_debut, nc.heure_fin);
+    } else {
+        return { corps };
+    }
+    if (r.erreur) return { erreur: r.erreur };
+    return { corps: { ...corps, nouveau_creneau_id: r.creneau.id }, creneauCree: r.cree ? r.creneau : null };
+};
+
 const demanderChangement = async (req, res) => {
+    let creneauCree = null;
+    let demandeNonAcceptee = null; // création par l'admin : retirée si l'acceptation échoue
+    const nettoyer = async () => {
+        if (demandeNonAcceptee) await demandeModel.supprimerDemande(demandeNonAcceptee.id);
+        if (creneauCree) await creneauService.supprimerSiInutilise(creneauCree.id);
+    };
+
     try {
-        const prep = await demandeService.preparerDemande(req.body || {}, req.user.id);
-        if (prep.erreur) return res.status(prep.erreur.status).json({ message: prep.erreur.message });
+        const estAdmin = req.user.role === 'admin';
+
+        // Un enseignant demande pour lui. L'admin enregistre un changement pour le compte d'un enseignant actif.
+        let enseignant_id = req.user.id;
+        if (estAdmin) {
+            if (!estIdValide(req.body?.enseignant_id)) {
+                return res.status(400).json({ message: "enseignant_id est obligatoire : indiquez l'enseignant concerné par le changement." });
+            }
+            const enseignant = await userModel.getUserById(Number(req.body.enseignant_id));
+            if (!enseignant || enseignant.role !== 'enseignant') return res.status(404).json({ message: "Enseignant introuvable." });
+            if (!enseignant.actif) return res.status(409).json({ message: "Le compte de cet enseignant est désactivé." });
+            enseignant_id = enseignant.id;
+        }
+
+        const resolution = await resoudreNouveauCreneau(req.body || {});
+        if (resolution.erreur) return res.status(resolution.erreur.status).json({ message: resolution.erreur.message });
+        creneauCree = resolution.creneauCree || null;
+
+        const prep = await demandeService.preparerDemande(resolution.corps, enseignant_id);
+        if (prep.erreur) {
+            await nettoyer();
+            return res.status(prep.erreur.status).json({ message: prep.erreur.message });
+        }
 
         const erreur = await demandeService.verifierFaisabilite(prep.demande, prep.seance);
-        if (erreur) return res.status(erreur.status).json({ message: erreur.message });
+        if (erreur) {
+            await nettoyer();
+            return res.status(erreur.status).json({ message: erreur.message });
+        }
 
         const demande = await demandeModel.createDemande(prep.demande);
+
+        if (estAdmin) {
+            // Acceptée directement, en refusant les demandes en attente qui se disputaient la place
+            demandeNonAcceptee = demande;
+            const { resultat, refusees } = await accepterAvecConcurrents(demande, prep.seance, null, req.user.id, false, true);
+            if (!resultat) throw new Error("La demande créée n'a pas pu être acceptée.");
+            demandeNonAcceptee = null;
+            if (creneauCree) await activite.creation('creneau', creneauCree, req.user.id);
+            await conflitService.recalculerConflitsSansErreur();
+            return res.status(201).json({ message: "Changement enregistré et accepté.", demande: resultat, refusees });
+        }
+
+        if (creneauCree) await activite.creation('creneau', creneauCree, req.user.id);
         await activite.demandeCreee(demande.id, req.user.id);
         await conflitService.recalculerConflitsSansErreur();
         res.status(201).json({ message: "Demande de changement envoyée.", demande });
+    } catch (error) {
+        await nettoyer();
+        reponseErreurSql(error, res);
+    }
+};
+
+const listerSeancesModifiables = async (req, res) => {
+    try {
+        let enseignant_id = req.user.id;
+        if (req.user.role === 'admin') {
+            if (!estIdValide(req.query.enseignant_id)) {
+                return res.status(400).json({ message: "Indiquez l'enseignant (enseignant_id)." });
+            }
+            enseignant_id = Number(req.query.enseignant_id);
+        }
+        res.status(200).json(await demandeModel.getSeancesModifiables(enseignant_id, aujourdHui()));
     } catch (error) {
         reponseErreurSql(error, res);
     }
@@ -48,7 +127,7 @@ const listerDemandes = async (req, res) => {
 
 // Accepte une demande (éventuellement réaffectée par l'admin) et refuse, dans la même transaction,
 // les demandes en attente qui se disputaient la même place.
-const accepterAvecConcurrents = async (demande, seance, modifs, admin_id, reaffectee = false) => {
+const accepterAvecConcurrents = async (demande, seance, modifs, admin_id, reaffectee = false, creationAdmin = false) => {
     const definitif = demande.type_demande === 'deplacement_definitif';
     const nouveauCreneauId = modifs ? modifs.nouveau_creneau_id : demande.nouveau_creneau_id;
     const nouvelleSalleId = modifs ? modifs.nouvelle_salle_id : demande.nouvelle_salle_id;
@@ -63,7 +142,9 @@ const accepterAvecConcurrents = async (demande, seance, modifs, admin_id, reaffe
                 nouveauCreneauId || seance.creneau_id, nouvelleSalleId || seance.salle_id, modifs, client)
             : demandeModel.accepterDemandePonctuelle(demande.id, admin_id, modifs, client),
         admin_id, undefined,
-        (client, { refusees: detail }) => activite.demandeAcceptee(demande, seance, admin_id, detail, reaffectee, client));
+        (client, { refusees: detail }) => creationAdmin
+            ? activite.demandeCreeeParAdmin(demande, seance, admin_id, detail, client)
+            : activite.demandeAcceptee(demande, seance, admin_id, detail, reaffectee, client));
 };
 
 const traiterDemande = async (req, res) => {
@@ -166,4 +247,4 @@ const reaffecterDemande = async (req, res) => {
     }
 };
 
-module.exports = { demanderChangement, listerDemandes, traiterDemande, reaffecterDemande };
+module.exports = { demanderChangement, listerDemandes, listerSeancesModifiables, traiterDemande, reaffecterDemande };

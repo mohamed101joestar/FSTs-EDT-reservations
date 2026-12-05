@@ -111,5 +111,17 @@ const modifierEdt = async (req, res) => {
     }
 };
 
+const listerChangementsEdt = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id)) return res.status(400).json({ message: "Identifiant d'EDT invalide." });
+        const edt = await edtModel.getEdtById(id);
+        if (!edt) return res.status(404).json({ message: "EDT non trouvé." });
+        res.status(200).json(await edtModel.getChangementsPonctuels(id));
+    } catch (error) {
+        reponseErreur(error, res, "Erreur lors de la récupération des changements.");
+    }
+};
 
-module.exports = { ajouterEdt, listerEdts, modifierEdt, supprimerEdt };
+
+module.exports = { ajouterEdt, listerEdts, modifierEdt, supprimerEdt, listerChangementsEdt };

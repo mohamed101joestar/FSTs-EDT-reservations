@@ -49,5 +49,22 @@ const updateEdt = async (id, titre, annee_universitaire, semestre, date_debut, d
     return result.rows[0];
 };
 
+const getChangementsPonctuels = async (edt_id) => {
+    const res = await pool.query(`
+        SELECT d.id, d.seance_id, d.type_demande, d.date_occurrence,
+               d.nouveau_creneau_id, c.date_creneau AS nouvelle_date, c.jour AS nouveau_jour,
+               c.heure_debut AS nouveau_debut, c.heure_fin AS nouvelle_fin,
+               d.nouvelle_salle_id, sa.nom_salle AS nouvelle_salle
+        FROM demande_changement d
+        JOIN seance s ON s.id = d.seance_id
+        LEFT JOIN creneau c ON c.id = d.nouveau_creneau_id
+        LEFT JOIN salle sa ON sa.id = d.nouvelle_salle_id
+        WHERE s.edt_id = $1 AND d.statut = 'acceptee'
+          AND d.type_demande IN ('annulation_ponctuelle', 'deplacement_ponctuel')
+        ORDER BY d.date_occurrence
+    `, [edt_id]);
+    return res.rows;
+};
+
 module.exports = {
-    getResumeEdt, createEdt, getAllEdts, getEdtById, updateEdt, deleteEdt };
+    getResumeEdt, createEdt, getAllEdts, getEdtById, updateEdt, deleteEdt, getChangementsPonctuels };
