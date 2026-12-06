@@ -26,9 +26,11 @@ export default function Header({ onOuvrirMenu }) {
     }
     charger()
     const minuteur = setInterval(charger, 60000)
+    window.addEventListener('notifications-changed', charger)
     return () => {
       actif = false
       clearInterval(minuteur)
+      window.removeEventListener('notifications-changed', charger)
     }
   }, [])
 
