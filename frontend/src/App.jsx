@@ -16,6 +16,8 @@ import EdtPage from './pages/EdtPage'
 import Utilisateurs from './pages/Utilisateurs'
 import Reservations from './pages/Reservations'
 import Demandes from './pages/Demandes'
+import Notifications from './pages/Notifications'
+import Historique from './pages/Historique'
 
 export default function App() {
   return (
@@ -33,7 +35,7 @@ export default function App() {
           >
             {/* Pages communes aux deux rôles */}
             <Route path="/" element={<PageEnConstruction />} />
-            <Route path="/notifications" element={<PageEnConstruction />} />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/edt" element={<EdtListe />} />
             <Route path="/edt/:id" element={<EdtPage />} />
             <Route path="/salles" element={<Salles />} />
@@ -56,7 +58,7 @@ export default function App() {
               <Route path="/groupes" element={<Groupes />} />
               <Route path="/modules" element={<Modules />} />
               <Route path="/utilisateurs" element={<Utilisateurs />} />
-              <Route path="/historique" element={<PageEnConstruction />} />
+              <Route path="/historique" element={<Historique />} />
             </Route>
           </Route>
 
