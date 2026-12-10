@@ -82,6 +82,7 @@ export default function Reservations() {
     setSelection(null)
     setMessage({ texte, niveau })
     setRechargement((n) => n + 1)
+    window.dispatchEvent(new Event('conflits-changed'))
   }
 
   const colonnes = [

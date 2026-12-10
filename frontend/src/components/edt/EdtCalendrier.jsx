@@ -424,6 +424,7 @@ export default function EdtCalendrier({ edt }) {
       setMessage({ niveau: 'succes', texte })
     }
     charger()
+    window.dispatchEvent(new Event('conflits-changed'))
   }
 
   if (chargement) return <p className="py-10 text-center text-slate-500">Chargement du calendrier…</p>

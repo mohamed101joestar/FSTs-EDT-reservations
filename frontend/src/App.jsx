@@ -18,6 +18,7 @@ import Reservations from './pages/Reservations'
 import Demandes from './pages/Demandes'
 import Notifications from './pages/Notifications'
 import Historique from './pages/Historique'
+import Conflits from './pages/Conflits'
 
 export default function App() {
   return (
@@ -52,7 +53,7 @@ export default function App() {
             >
               <Route path="/creneaux" element={<Creneaux />} />
               <Route path="/evenements" element={<Evenements />} />
-              <Route path="/conflits" element={<PageEnConstruction />} />
+              <Route path="/conflits" element={<Conflits />} />
               <Route path="/niveaux" element={<Niveaux />} />
               <Route path="/filieres" element={<Filieres />} />
               <Route path="/groupes" element={<Groupes />} />
