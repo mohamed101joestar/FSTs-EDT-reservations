@@ -2,10 +2,35 @@ import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { menuPourRole } from '../../config/menu'
 import Logo from '../Logo'
+import { useEffect, useState } from 'react'
+import api from '../../api/client'
 
 export default function Sidebar({ ouvert, onFermer }) {
   const { user } = useAuth()
   const sections = menuPourRole(user.role)
+    // Nombre de conflits ouverts : au chargement, toutes les 2 minutes et dès qu'on en traite un
+  const [conflitsOuverts, setConflitsOuverts] = useState(0)
+  useEffect(() => {
+    if (user.role !== 'admin') return
+    let actif = true
+    const charger = async () => {
+      try {
+        const { data } = await api.get('/conflits', { params: { statut: 'ouvert' } })
+        if (actif) setConflitsOuverts(data.length)
+      } catch {
+        // silencieux : le menu reste simplement sans pastille
+      }
+    }
+    charger()
+    const minuteur = setInterval(charger, 120000)
+    window.addEventListener('conflits-changed', charger)
+    return () => {
+      actif = false
+      clearInterval(minuteur)
+      window.removeEventListener('conflits-changed', charger)
+    }
+  }, [user.role])
+  const compteurs = { conflits: conflitsOuverts }
 
   return (
     <>
@@ -37,7 +62,7 @@ export default function Sidebar({ ouvert, onFermer }) {
                 </p>
               )}
               <ul className="space-y-1">
-                {section.items.map(({ label, chemin, icone: Icone }) => (
+                 {section.items.map(({ label, chemin, icone: Icone, badge }) => (
                   <li key={chemin}>
                     <NavLink
                       to={chemin}
@@ -51,8 +76,13 @@ export default function Sidebar({ ouvert, onFermer }) {
                         }`
                       }
                     >
-                      <Icone className="h-5 w-5 shrink-0" />
-                      {label}
+                                            <Icone className="h-5 w-5 shrink-0" />
+                      <span className="flex-1">{label}</span>
+                      {badge && compteurs[badge] > 0 && (
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-400 px-1.5 text-xs font-bold text-brand-900">
+                          {compteurs[badge]}
+                        </span>
+                      )}
                     </NavLink>
                   </li>
                 ))}

@@ -35,7 +35,7 @@ export const menu = [
     items: [
       { label: 'Réservations', chemin: '/reservations', icone: ClipboardList },
       { label: 'Demandes de changement', chemin: '/demandes', icone: Repeat },
-      { label: 'Conflits', chemin: '/conflits', icone: TriangleAlert, roles: ['admin'] },
+      { label: 'Conflits', chemin: '/conflits', icone: TriangleAlert, roles: ['admin'], badge: 'conflits' },
     ],
   },
   {
