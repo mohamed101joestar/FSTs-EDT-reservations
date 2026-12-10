@@ -15,6 +15,7 @@ const conflitRoutes = require('./routes/conflitRoutes');
 const historiqueRoutes = require('./routes/historiqueRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const utilisateurRoutes = require('./routes/utilisateurRoutes');
+const statistiqueRoutes = require('./routes/statistiqueRoutes');
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use('/api/conflits', conflitRoutes);
 app.use('/api/historique', historiqueRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/utilisateurs', utilisateurRoutes);
+app.use('/api/statistiques', statistiqueRoutes);
 
 
 

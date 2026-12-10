@@ -19,6 +19,7 @@ import Demandes from './pages/Demandes'
 import Notifications from './pages/Notifications'
 import Historique from './pages/Historique'
 import Conflits from './pages/Conflits'
+import TableauDeBord from './pages/TableauDeBord'
 
 export default function App() {
   return (
@@ -35,7 +36,7 @@ export default function App() {
             }
           >
             {/* Pages communes aux deux rôles */}
-            <Route path="/" element={<PageEnConstruction />} />
+            <Route path="/" element={<TableauDeBord />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/edt" element={<EdtListe />} />
             <Route path="/edt/:id" element={<EdtPage />} />
